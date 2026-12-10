@@ -25,7 +25,9 @@
   .clsbtn b { display:block; font-size:1.2rem; letter-spacing:3px; }
   .clsbtn small { color:#b8a8d8; font-size:.8rem; letter-spacing:0; line-height:1.4; display:block; margin-top:4px; }
   .mapbtn:active,.clsbtn:active { transform:scale(.97); }
-  #hint { color:#54637d; margin-top:22px; font-size:.8rem; text-align:center; line-height:1.6; padding:0 16px; }
+  #ctlbtn { background:#1a2438; color:#9fd0ff; border:2px dashed #3c5378; padding:10px 20px;
+    font-size:.95rem; letter-spacing:2px; border-radius:12px; cursor:pointer; margin-top:18px; }
+  #hint { color:#54637d; margin-top:18px; font-size:.8rem; text-align:center; line-height:1.6; padding:0 16px; }
   #hud { position:absolute; inset:0; pointer-events:none; z-index:5; display:none; }
   #crosshair { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
     color:#fff; font-size:26px; text-shadow:0 0 4px #000; }
@@ -58,15 +60,15 @@
     letter-spacing:2px; border-radius:40px; cursor:pointer; margin:6px; }
   .endbtn.alt { background:#22304a; border:2px solid #3c5378; color:#dbe6ff; }
   #mctl { position:absolute; inset:0; z-index:6; display:none; pointer-events:none; }
-  #joy { position:absolute; left:24px; bottom:60px; width:130px; height:130px; border-radius:50%;
-    border:2px solid rgba(255,255,255,.25); background:rgba(255,255,255,.06); pointer-events:auto; }
-  #joythumb { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px 0 0 -27px;
-    border-radius:50%; background:rgba(255,255,255,.35); }
+  #joy { position:absolute; left:24px; bottom:60px; width:140px; height:140px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); pointer-events:auto; touch-action:none; }
+  #joythumb { position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px 0 0 -28px;
+    border-radius:50%; background:rgba(255,255,255,.4); }
   .mbtn { position:absolute; border-radius:50%; border:2px solid rgba(255,255,255,.4); color:#fff;
     font-weight:bold; display:flex; align-items:center; justify-content:center; pointer-events:auto;
-    font-size:1.05rem; }
-  #bfire { right:30px; bottom:80px; width:92px; height:92px; background:rgba(255,84,73,.6); }
-  #baim  { right:130px; bottom:130px; width:64px; height:64px; background:rgba(90,140,255,.55); display:none; }
+    font-size:1.05rem; touch-action:none; }
+  #bfire { right:30px; bottom:80px; width:96px; height:96px; background:rgba(255,84,73,.65); }
+  #baim  { right:136px; bottom:150px; width:66px; height:66px; background:rgba(90,140,255,.55); display:none; }
   #minimap { position:absolute; top:12px; right:12px; width:110px; height:110px;
     border:1px solid rgba(255,255,255,.25); border-radius:6px; opacity:.85; }
 </style>
@@ -107,19 +109,22 @@
   <button class="mapbtn" data-map="desert">🏜 ПУСТЫННАЯ АРЕНА</button>
   <button class="mapbtn" data-map="warehouse">🏭 СКЛАД</button>
   <button class="mapbtn" data-map="night">🌃 НОЧНОЙ ГОРОД</button>
+  <button id="ctlbtn">УПРАВЛЕНИЕ: АВТО</button>
+  <div id="hint">Управление определяется автоматически. Если на телефоне не появился джойстик —
+  нажмите кнопку выше и выберите «ТЕЛЕФОН».</div>
 </div>
 
 <div class="screen" id="classscr">
   <h1>ШАГ 2 · КЛАСС</h1>
   <p>КАРТА: <span id="chosenmap"></span></p>
   <button class="clsbtn" data-cls="sniper"><b>🎯 СНАЙПЕР</b>
-    <small>60 HP · медленный · винтовка: стрелять можно только через прицел (ПКМ / кнопка ◎). Хедшот — мгновенная смерть. Расстреливай издалека.</small></button>
+    <small>60 HP · медленный · винтовка: стрелять можно только через прицел (ПКМ / кнопка ◎). Хедшот — мгновенная смерть.</small></button>
   <button class="clsbtn" data-cls="heavy"><b>🛡 ТЯЖ</b>
     <small>200 HP · медленный · пулемёт: шквал огня вблизи, 13 урона за пулю, мгновенного убийства нет.</small></button>
   <button class="clsbtn" data-cls="scout"><b>⚡ ЛЕГКИЙ</b>
-    <small>40 HP · очень быстрый · кидает кирпичи: попадание — мгновенная смерть, но работает только вблизи.</small></button>
+    <small>40 HP · очень быстрый · кидает кирпичи: попадание — мгновенная смерть, но только вблизи.</small></button>
   <button class="clsbtn" data-cls="hero"><b>🚀 ГЕРОЙ</b>
-    <small>100 HP · средняя скорость · РПГ: ракеты летят медленно, взрыв вблизи — мгновенная смерть, дальше урон падает. Не взорви себя.</small></button>
+    <small>100 HP · средняя скорость · РПГ: ракеты летят медленно, взрыв вблизи — мгновенная смерть. Не взорви себя.</small></button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -134,16 +139,19 @@ if (typeof THREE === 'undefined') {
   return;
 }
 
-const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+// ---- ОПРЕДЕЛЕНИЕ УСТРОЙСТВА ----
+const hasTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const uaMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+let controlMode = 'auto'; // auto | phone | pc
+function phoneMode() { return controlMode === 'phone' || (controlMode === 'auto' && (hasTouch || uaMobile)); }
+
 const MAPW = 16, MAPH = 16, CELL = 3;
 const KILLS_TO_WIN = 15, MAX_DEATHS = 10;
 
 // ================= КЛАССЫ =================
 const CLASSES = {
-  sniper: { name:'СНАЙПЕР',  hp:60,  speed:3.4, cool:1.25, needsAim:true,  proj:null,
-            hitscanDmg:55, headInsta:true, zoomFov:22 },
-  heavy:  { name:'ТЯЖ',      hp:200, speed:3.0, cool:0.1,  needsAim:false, proj:null,
-            hitscanDmg:13, headMult:2, headInsta:false },
+  sniper: { name:'СНАЙПЕР',  hp:60,  speed:3.4, cool:1.25, needsAim:true,  proj:null, hitscanDmg:55, headInsta:true, zoomFov:22 },
+  heavy:  { name:'ТЯЖ',      hp:200, speed:3.0, cool:0.1,  needsAim:false, proj:null, hitscanDmg:13, headMult:2, headInsta:false },
   scout:  { name:'ЛЕГКИЙ',hp:40,  speed:5.8, cool:0.9,  needsAim:false, proj:'brick' },
   hero:   { name:'ГЕРОЙ',    hp:100, speed:3.6, cool:1.6,  needsAim:false, proj:'rocket' }
 };
@@ -223,8 +231,8 @@ const sfxLose  = () => { [400,320,240,160].forEach((f,i)=>setTimeout(()=>beep(f,
 // ================= СОСТОЯНИЕ =================
 const player = { x:0, z:0 };
 const st = { playing:false, keys:{}, firing:false, cls:'hero',
-  aiming:false, aimBtn:false,
-  joy:{x:0,y:0}, joyTouch:null, lookTouch:null, lookLast:{x:0,y:0},
+  aiming:false, aimBtn:false, rmb:false,
+  joy:{x:0,y:0}, joyPtr:null, lookTouch:null, lookLast:{x:0,y:0},
   hp:100, kills:0, deaths:0, cool:0, deadT:0, matchOver:false };
 const bots = [], botParts = [], wallMeshes = [], effects = [], projs = [];
 let scene, camera, renderer, clock, gun, gunGroup, flashLight, chosenMapKey = 'desert';
@@ -279,21 +287,17 @@ function makeFaceTex() {
   return new THREE.CanvasTexture(c);
 }
 
-// ================= МОДЕЛИ ОРУЖИЯ ПО КЛАССАМ =================
-const gunMats = () => {
-  const dark = new THREE.MeshStandardMaterial({ color:0x1e222a, roughness:0.35, metalness:0.65 });
-  const mid  = new THREE.MeshStandardMaterial({ color:0x3a3f4a, roughness:0.5, metalness:0.4 });
-  const wood = new THREE.MeshStandardMaterial({ color:0x6a4a2a, roughness:0.8 });
-  const skin = new THREE.MeshStandardMaterial({ color:0xd9a066, roughness:0.7 });
-  return { dark, mid, wood, skin };
-};
+// ================= МОДЕЛИ ОРУЖИЯ =================
+const gunMats = () => ({
+  dark: new THREE.MeshStandardMaterial({ color:0x1e222a, roughness:0.35, metalness:0.65 }),
+  mid:  new THREE.MeshStandardMaterial({ color:0x3a3f4a, roughness:0.5, metalness:0.4 }),
+  wood: new THREE.MeshStandardMaterial({ color:0x6a4a2a, roughness:0.8 }),
+  skin: new THREE.MeshStandardMaterial({ color:0xd9a066, roughness:0.7 })
+});
 function buildWeapon(key) {
-  while (gunGroup.children.length) {
-    const ch = gunGroup.children[0];
-    gunGroup.remove(ch);
-  }
+  while (gunGroup.children.length) gunGroup.remove(gunGroup.children[0]);
   const m = gunMats();
-  let muzzle = new THREE.Vector3(0, 0, -1.0);
+  const muzzle = new THREE.Vector3(0, 0, -1.0);
   if (key === 'sniper') {
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.14,1.1), m.dark);
     const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.34,10), m.mid);
@@ -321,13 +325,12 @@ function buildWeapon(key) {
   } else if (key === 'scout') {
     const brick = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.1,0.32),
       new THREE.MeshStandardMaterial({ color:0x9a4a2a, roughness:0.9 }));
-    brick.position.set(0,-0.05,-0.4);
-    brick.rotation.z = 0.15;
+    brick.position.set(0,-0.05,-0.4); brick.rotation.z = 0.15;
     const hand = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.16), m.skin);
     hand.position.set(0,-0.12,-0.28);
     gunGroup.add(brick, hand);
     muzzle.set(0, -0.05, -0.5);
-  } else { // hero — РПГ
+  } else {
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,1.0,12), m.dark);
     tube.rotation.x = Math.PI/2;
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.25,10),
@@ -350,8 +353,8 @@ function init() {
   camera.rotation.order = 'YXZ';
   scene.add(camera);
 
-  renderer = new THREE.WebGLRenderer({ antialias: !isMobile });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+  renderer = new THREE.WebGLRenderer({ antialias: !phoneMode() });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, phoneMode() ? 1.5 : 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.domElement.className = 'game';
   document.body.appendChild(renderer.domElement);
@@ -376,7 +379,6 @@ function loadMap(key) {
   MAP = MAPS[key];
   scene.background = new THREE.Color(MAP.sky);
   scene.fog = new THREE.Fog(MAP.sky, MAP.fogNear, MAP.fogFar);
-
   scene.add(new THREE.HemisphereLight(0xdfeaff, 0x4a3f2e, key === 'night' ? 0.5 : 0.85));
   const sun = new THREE.DirectionalLight(key === 'night' ? 0x8aa0d0 : 0xfff2d0, key === 'night' ? 0.5 : 0.9);
   sun.position.set(30, 50, 20);
@@ -414,14 +416,12 @@ function buildBot() {
   const uni = new THREE.MeshStandardMaterial({ color: MAP.uniform, roughness:0.8 });
   const skin = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness:0.7 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness:0.6 });
-
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.72,0.34), uni);
   torso.position.y = 1.12;
   const faceTex = makeFaceTex();
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.38,0.4,0.38), [
     skin, skin, skin, skin,
-    new THREE.MeshStandardMaterial({ map: faceTex, roughness:0.7 }),
-    skin ]);
+    new THREE.MeshStandardMaterial({ map: faceTex, roughness:0.7 }), skin ]);
   head.position.y = 1.72;
   const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.42,0.16,0.42), dark);
   helmet.position.y = 1.9;
@@ -433,13 +433,14 @@ function buildBot() {
   const armR = armL.clone(); armR.position.x = 0.42; armR.rotation.x = -0.7;
   const rifle = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.1,0.62), dark);
   rifle.position.set(0.12,1.32,0.42);
-
   g.add(torso, head, helmet, legL, legR, armL, armR, rifle);
-  g.userData = { hp:60, cool:1+Math.random(), wanderT:0, wanderDir:Math.random()*6.28, flash:0 };
+  g.userData = { hp:60, cool:1+Math.random(), wanderT:0, wanderDir:Math.random()*6.28, flash:0,
+    walkT:Math.random()*6 };
   const parts = [torso, head, helmet, legL, legR, armL, armR];
   for (const p of parts) { p.userData.botRoot = g; }
   head.userData.isHead = true;
   helmet.userData.isHead = true;
+  g.userData.legs = [legL, legR];
   g.userData.parts = parts;
   return g;
 }
@@ -473,6 +474,7 @@ function updateBots(dt) {
     const u = b.userData;
     const d = b.position.distanceTo(pp);
     const bp = tmpV1.set(b.position.x, 1.4, b.position.z);
+    let moving = false;
     if (d < 26 && hasLOS(bp, pp)) {
       b.rotation.y = Math.atan2(pp.x - b.position.x, pp.z - b.position.z);
       let mx = 0, mz = 0;
@@ -482,15 +484,22 @@ function updateBots(dt) {
         u.wanderT -= dt; if (u.wanderT <= 0) { u.wanderT = 0.8 + Math.random(); u.wanderDir = Math.random()*6.28; }
       }
       moveBot(b, mx*1.7*dt, mz*1.7*dt);
+      moving = Math.abs(mx) + Math.abs(mz) > 0.05;
       u.cool -= dt;
-      if (u.cool <= 0 && d < 22) {
-        u.cool = 0.75 + Math.random()*0.6;
-        botFire(b, pp);
-      }
+      if (u.cool <= 0 && d < 22) { u.cool = 0.75 + Math.random()*0.6; botFire(b, pp); }
     } else {
       u.wanderT -= dt;
       if (u.wanderT <= 0) { u.wanderT = 1 + Math.random()*2; u.wanderDir = Math.random()*6.28; }
       moveBot(b, Math.cos(u.wanderDir)*0.9*dt, Math.sin(u.wanderDir)*0.9*dt);
+      moving = true;
+    }
+    // анимация ходьбы ногами
+    if (moving) {
+      u.walkT += dt*9;
+      u.legs[0].rotation.x = Math.sin(u.walkT)*0.6;
+      u.legs[1].rotation.x = -Math.sin(u.walkT)*0.6;
+    } else {
+      u.legs[0].rotation.x = 0; u.legs[1].rotation.x = 0;
     }
     if (u.flash > 0) { u.flash -= dt; if (u.flash <= 0) u.parts[0].material.color.setHex(MAP.uniform); }
   }
@@ -555,7 +564,7 @@ function updateEffects(dt) {
   }
 }
 
-// ================= СНАРЯДЫ (кирпичи и ракеты) =================
+// ================= СНАРЯДЫ =================
 function fireProjectile(type) {
   const dir = camera.getWorldDirection(new THREE.Vector3());
   const mz = gunGroup.userData.muzzle.clone().applyMatrix4(camera.matrixWorld);
@@ -563,7 +572,7 @@ function fireProjectile(type) {
   if (type === 'brick') {
     mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.1,0.32),
       new THREE.MeshStandardMaterial({ color:0x9a4a2a, roughness:0.9 }));
-    speed = 9; life = 0.9; // кирпич летит недалеко — ближний бой
+    speed = 9; life = 0.9;
   } else {
     mesh = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.3,8),
       new THREE.MeshStandardMaterial({ color:0x556050, roughness:0.5, metalness:0.4 }));
@@ -589,56 +598,50 @@ function updateProjectiles(dt) {
     p.position.add(step);
     if (p.userData.type === 'brick') p.rotation.x += dt*12;
     let hit = false;
-    // столкновение со стеной или границей
     if (p.userData.life <= 0 || collides(p.position.x, p.position.z, 0.1) ||
         p.position.y < 0.05 || p.position.y > 3.3) {
       if (p.userData.type === 'rocket') explode(p.position.clone());
       else puff(p.position, 0x9a4a2a, 0.2);
       hit = true;
     }
-    // попадание в ботов
     if (!hit) {
       for (const b of bots) {
         const dx = b.position.x - p.position.x, dz = b.position.z - p.position.z;
         const dy = Math.abs(1.1 - p.position.y);
         if (dx*dx + dz*dz < 0.55 && dy < 1.1) {
           if (p.userData.type === 'rocket') explode(p.position.clone());
-          else killBot(b, 'кирпичом');
+          else killBot(b);
           hit = true;
           break;
         }
       }
     }
-    if (hit) {
-      scene.remove(p);
-      projs.splice(i, 1);
-    }
+    if (hit) { scene.remove(p); projs.splice(i, 1); }
   }
 }
 function explode(pos) {
   sfxBoom();
   puff(pos, 0xff9030, 0.8);
   puff(pos, 0xffe080, 0.5);
-  // урон ботам: вблизи — мгновенная смерть, дальше — спад
   for (let i = bots.length-1; i >= 0; i--) {
     const b = bots[i];
     const d = Math.hypot(b.position.x-pos.x, b.position.z-pos.z);
     if (d < 4.5) {
-      if (d < 3.2) killBot(b, 'ракетой');
+      if (d < 3.2) killBot(b);
       else { b.userData.hp -= Math.round(60*(1-d/4.5)); b.userData.flash = 0.12; }
     }
   }
-  // самоподрыв
   const pd = Math.hypot(player.x-pos.x, player.z-pos.z);
   if (pd < 4.5) {
     if (pd < 2.6) damagePlayer(999);
     else damagePlayer(Math.round(50*(1-pd/4.5)));
   }
 }
-function killBot(b, cause) {
+function killBot(b) {
   removeBot(b);
   st.kills++;
   sfxKill();
+  updateHUD();
   if (st.kills >= KILLS_TO_WIN) endMatch(true);
   else setTimeout(spawnBot, 2200);
 }
@@ -688,22 +691,19 @@ function shoot() {
   if (!st.playing || st.cool > 0) return;
   if (c.needsAim && !st.aiming) {
     const h = document.getElementById('aimhint');
+    h.textContent = phoneMode() ? 'НАЖМИ ◎, ЧТОБЫ ПРИЦЕЛИТЬСЯ' : 'НАЖМИ ПРАВУЮ КНОПКУ МЫШИ, ЧТОБЫ ПРИЦЕЛИТЬСЯ';
     h.style.display = 'block';
     setTimeout(() => h.style.display = 'none', 1200);
     return;
   }
   st.cool = c.cool;
-
   if (c.proj) { fireProjectile(c.proj); return; }
-
-  // хитскан (снайпер и тяж)
   c === CLASSES.sniper ? sfxSnip() : sfxShot();
   flashLight.intensity = 2;
   setTimeout(() => flashLight.intensity = 0, 55);
   gun.position.z = -0.47;
   setTimeout(() => gun.position.z = -0.6, 80);
   camera.rotation.x += 0.012;
-
   shotRay.setFromCamera({ x:0, y:0 }, camera);
   const hits = shotRay.intersectObjects(botParts.concat(wallMeshes));
   let endPoint = null;
@@ -721,7 +721,7 @@ function shoot() {
       root.userData.flash = 0.12;
       root.userData.parts[0].material.color.setHex(0xffffff);
       sfxHit();
-      if (root.userData.hp <= 0) killBot(root, 'выстрелом');
+      if (root.userData.hp <= 0) killBot(root);
     }
   } else {
     const dir = camera.getWorldDirection(new THREE.Vector3());
@@ -755,7 +755,6 @@ function updatePlayer(dt) {
   } else gun.position.y = -0.28;
   camera.position.set(player.x, 1.7, player.z);
 
-  // прицеливание снайпера: зум с плавным переходом
   st.aiming = st.aimBtn || st.rmb;
   const targetFov = st.aiming ? c.zoomFov : 75;
   if (Math.abs(camera.fov - targetFov) > 0.5) {
@@ -798,7 +797,7 @@ function addListeners() {
   addEventListener('keyup', e => st.keys[e.code] = false);
 
   renderer.domElement.addEventListener('click', () => {
-    if (st.playing && !isMobile && document.pointerLockElement !== renderer.domElement)
+    if (st.playing && !phoneMode() && document.pointerLockElement !== renderer.domElement)
       renderer.domElement.requestPointerLock();
   });
   addEventListener('mousemove', e => {
@@ -810,9 +809,10 @@ function addListeners() {
     }
   });
   addEventListener('mousedown', e => {
-    if (isMobile || !st.playing) return;
-    if (e.button === 0) st.firing = true;
-    if (e.button === 2) st.rmb = true;
+    if (!phoneMode() && st.playing) {
+      if (e.button === 0) st.firing = true;
+      if (e.button === 2) st.rmb = true;
+    }
   });
   addEventListener('mouseup', e => {
     if (e.button === 0) st.firing = false;
@@ -820,6 +820,7 @@ function addListeners() {
   });
   addEventListener('contextmenu', e => e.preventDefault());
 
+  // обзор свайпом на телефоне
   renderer.domElement.addEventListener('touchstart', e => {
     const t = e.changedTouches[0];
     if (st.lookTouch === null) { st.lookTouch = t.identifier; st.lookLast = {x:t.clientX, y:t.clientY}; }
@@ -840,26 +841,48 @@ function addListeners() {
       if (t.identifier === st.lookTouch) st.lookTouch = null;
   });
 
+  // ДЖОЙСТИК И КНОПКИ НА POINTER-СОБЫТИЯХ:
+  // работают и от пальца на телефоне, и от мыши на ПК (если включён режим «ТЕЛЕФОН»)
   const joy = document.getElementById('joy'), thumb = document.getElementById('joythumb');
-  joy.addEventListener('touchstart', e => { st.joyTouch = e.changedTouches[0].identifier; moveJoy(e.changedTouches[0]); e.preventDefault(); }, { passive:false });
-  addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === st.joyTouch) moveJoy(t); }, { passive:false });
-  addEventListener('touchend', e => {
-    for (const t of e.changedTouches)
-      if (t.identifier === st.joyTouch) { st.joyTouch = null; st.joy = {x:0,y:0}; thumb.style.transform = 'translate(0,0)'; }
-  });
-  function moveJoy(t) {
+  function moveJoy(x, y) {
     const r = joy.getBoundingClientRect();
-    let dx = t.clientX - (r.left + r.width/2), dy = t.clientY - (r.top + r.height/2);
+    let dx = x - (r.left + r.width/2), dy = y - (r.top + r.height/2);
     const max = r.width/2, l = Math.hypot(dx, dy);
     if (l > max) { dx = dx/l*max; dy = dy/l*max; }
     thumb.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
     st.joy = { x: dx/max, y: dy/max };
   }
+  joy.addEventListener('pointerdown', e => {
+    st.joyPtr = e.pointerId;
+    joy.setPointerCapture(e.pointerId);
+    moveJoy(e.clientX, e.clientY);
+    e.preventDefault();
+  });
+  joy.addEventListener('pointermove', e => {
+    if (e.pointerId === st.joyPtr) moveJoy(e.clientX, e.clientY);
+  });
+  const endJoy = e => {
+    if (e.pointerId === st.joyPtr) {
+      st.joyPtr = null; st.joy = {x:0,y:0};
+      thumb.style.transform = 'translate(0,0)';
+    }
+  };
+  joy.addEventListener('pointerup', endJoy);
+  joy.addEventListener('pointercancel', endJoy);
+
   const bf = document.getElementById('bfire');
-  bf.addEventListener('touchstart', e => { e.preventDefault(); st.firing = true; }, { passive:false });
-  bf.addEventListener('touchend',   e => { e.preventDefault(); st.firing = false; }, { passive:false });
+  bf.addEventListener('pointerdown', e => { e.preventDefault(); st.firing = true; });
+  const endFire = e => { st.firing = false; };
+  bf.addEventListener('pointerup', endFire);
+  bf.addEventListener('pointercancel', endFire);
+  bf.addEventListener('pointerleave', endFire);
+
   const ba = document.getElementById('baim');
-  ba.addEventListener('touchstart', e => { e.preventDefault(); st.aimBtn = !st.aimBtn; }, { passive:false });
+  ba.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    st.aimBtn = !st.aimBtn;
+    ba.style.background = st.aimBtn ? 'rgba(90,140,255,.9)' : 'rgba(90,140,255,.55)';
+  });
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth/innerHeight;
@@ -890,7 +913,13 @@ function loop() {
   if (MAP) { renderer.render(scene, camera); drawMinimap(); }
 }
 
-// ================= МЕНЮ: КАРТА → КЛАСС → БОЙ =================
+// ================= МЕНЮ =================
+const ctlbtn = document.getElementById('ctlbtn');
+ctlbtn.addEventListener('click', () => {
+  controlMode = controlMode === 'auto' ? 'phone' : controlMode === 'phone' ? 'pc' : 'auto';
+  ctlbtn.textContent = 'УПРАВЛЕНИЕ: ' + controlMode.toUpperCase();
+});
+
 document.querySelectorAll('.mapbtn').forEach(btn => {
   btn.addEventListener('click', () => {
     chosenMapKey = btn.dataset.map;
@@ -902,17 +931,19 @@ document.querySelectorAll('.mapbtn').forEach(btn => {
 document.querySelectorAll('.clsbtn').forEach(btn => {
   btn.addEventListener('click', () => {
     st.cls = btn.dataset.cls;
-    const c = CLASSES[st.cls];
-    st.hp = c.hp;
+    st.hp = CLASSES[st.cls].hp;
     document.getElementById('classscr').style.display = 'none';
     document.getElementById('hud').style.display = 'block';
-    document.getElementById('scls').textContent = c.name;
-    if (isMobile && c.needsAim) document.getElementById('baim').style.display = 'flex';
+    document.getElementById('scls').textContent = CLASSES[st.cls].name;
+    if (phoneMode()) {
+      document.getElementById('mctl').style.display = 'block';
+      if (CLASSES[st.cls].needsAim) document.getElementById('baim').style.display = 'flex';
+    }
     buildWeapon(st.cls);
     loadMap(chosenMapKey);
     st.playing = true;
     updateHUD();
-    if (!isMobile) renderer.domElement.requestPointerLock();
+    if (!phoneMode()) renderer.domElement.requestPointerLock();
     beep(440, 0.1, 'sine');
   });
 });
