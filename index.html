@@ -297,7 +297,7 @@ function startOst() {
   if (ostStarted) return;
   ostStarted = true;
   const p = ostAudio.play();
-  if (p && p.catch) p.catch(() => { ostStarted = false; }); // браузер мог запретить автозапуск — попробуем при следующем клике
+  if (p && p.catch) p.catch(() => { ostStarted = false; });
 }
 function stopOst() {
   ostAudio.pause();
@@ -1418,6 +1418,11 @@ document.querySelectorAll('.clsbtn').forEach(btn => {
     document.getElementById('classscr').style.display = 'none';
     document.getElementById('hud').style.display = 'block';
     document.getElementById('capwrap').style.display = st.mode === 'cap' ? 'block' : 'none';
+    // ИСПРАВЛЕНО: включаем мобильные контролы при старте боя
+    if (phoneMode()) {
+      document.getElementById('mctl').style.display = 'block';
+      document.getElementById('baim').style.display = CLASSES[st.cls].needsAim ? 'flex' : 'none';
+    }
     buildWeapon(st.cls);
     loadMap(chosenMapKey);
     st.playing = true;
